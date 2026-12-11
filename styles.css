@@ -1295,10 +1295,10 @@ body.gh-menuOpen .gh-listFab {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
-/* ============ Locations (two shops) ============ */
+/* ============ Locations (three shops) ============ */
 .gh-locations {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
   gap: 24px;
 }
 .gh-location {
@@ -1379,10 +1379,18 @@ body.gh-menuOpen .gh-listFab {
   font-size: 14px;
   line-height: 1.5;
 }
-/* The contact block sits below both shops, since one number covers them. */
+/* The contact block sits below every shop, since one number covers them. */
 .gh-contactRow {
   margin-top: 24px;
   grid-template-columns: 1fr 1fr;
+}
+/* Between phone and desktop, two cards would leave the third orphaned beside
+   a gap, so stack them until all three fit in a row. Meets the 768px phone
+   breakpoint below exactly. */
+@media (min-width: 769px) and (max-width: 1023px) {
+  .gh-locations {
+    grid-template-columns: 1fr;
+  }
 }
 @media (max-width: 768px) {
   .gh-locations {
@@ -1625,6 +1633,13 @@ body.gh-menuOpen .gh-listFab {
   font-size: 14px;
   color: var(--fg-1);
   line-height: 1.5;
+}
+/* Three shops' hours need the full width of the card. */
+.gh-contactHours {
+  grid-column: 1 / -1;
+}
+.gh-contactHours strong {
+  font-weight: 700;
 }
 .gh-contactMeta a {
   color: var(--fg-1);
@@ -2436,9 +2451,11 @@ body.gh-menuOpen .gh-listFab {
   color: var(--fg-2);
   margin-bottom: 8px;
 }
+/* Stacked: three shop names with their street will not fit side by side
+   in the drawer or on a phone. */
 .gh-storeBtns {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: 1fr;
   gap: 8px;
 }
 .gh-storeBtn {
@@ -2490,7 +2507,7 @@ body.gh-menuOpen .gh-listFab {
   color: var(--brand-raspberry);
 }
 .gh-storePick.is-missing .gh-storePickLabel::after {
-  content: ", pick one to send";
+  content: " Pick one to send";
   letter-spacing: 0.04em;
 }
 /* The contact form sits on a light card, so its picker needs its own spacing. */
@@ -2540,49 +2557,106 @@ body.gh-menuOpen .gh-listFab {
   height: 19px;
   flex: none;
 }
-/* Shown in place of the send button while WhatsApp sending is paused. Styled
-   as a notice rather than a disabled button: a button that cannot be pressed
-   reads as breakage, a notice reads as a decision. */
-.gh-listPaused {
-  border: 1px solid var(--border-1);
-  border-radius: 14px;
-  background: var(--bg-tint);
-  padding: 14px 16px;
-  margin-top: 4px;
-}
-.gh-listPaused p {
-  margin: 0 0 8px;
-  font-size: 13.5px;
-  line-height: 1.55;
-  color: var(--fg-2);
-}
-.gh-listPausedTitle {
-  font-family: var(--ff-display);
-  font-size: 14px !important;
-  color: var(--fg-1) !important;
-  letter-spacing: 0.01em;
-}
-.gh-listPaused p:last-of-type {
-  margin-bottom: 12px;
-}
-.gh-listCall {
+/* Email is the main send button while WhatsApp is paused, and sits under it
+   as an outlined second choice when WhatsApp is on. */
+.gh-listEmail {
+  margin-top: 14px;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  min-height: 44px;
-  padding: 10px 18px;
+  gap: 10px;
+  width: 100%;
+  min-height: 48px;
+  padding: 14px 20px;
+  border: 1.5px solid var(--acc-cocoa);
   border-radius: 9999px;
-  background: var(--brand-raspberry, #b8244c);
+  background: var(--acc-cocoa);
   color: #fff;
   font-family: var(--ff-display);
-  font-size: 14px;
-  letter-spacing: 0.06em;
+  font-size: 15px;
   text-transform: uppercase;
-  text-decoration: none;
+  letter-spacing: 0.08em;
+  box-shadow: var(--sh-2);
+  cursor: pointer;
+  transition:
+    background 160ms,
+    transform 160ms;
 }
-.gh-listCall:hover {
-  filter: brightness(1.08);
+@media (hover: hover) {
+  .gh-listEmail:hover {
+    filter: brightness(1.12);
+    transform: translateY(-1px);
+  }
+}
+.gh-listEmail.is-secondary {
+  margin-top: 8px;
+  background: transparent;
+  color: var(--acc-cocoa);
+  box-shadow: none;
+}
+.gh-listEmail.is-blocked,
+.gh-listEmail.is-blocked:hover {
+  background: var(--border-2);
+  border-color: var(--border-2);
+  color: var(--fg-3);
+  box-shadow: none;
+  cursor: not-allowed;
+  filter: none;
+  transform: none;
+}
+.gh-listEmail svg {
+  width: 19px;
+  height: 19px;
+  flex: none;
+}
+.gh-listEmailHelp {
+  margin-top: 10px;
+  padding: 12px 14px;
+  border: 1px dashed var(--border-2);
+  border-radius: 12px;
+}
+.gh-listEmailHelp p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--fg-2);
+}
+.gh-listEmailHelpBtns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 10px;
+}
+.gh-listCopy {
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 1.5px solid var(--border-2);
+  border-radius: 10px;
+  background: var(--bg-elev);
+  color: var(--fg-1);
+  font-family: var(--ff-body);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.gh-listCopy:hover {
+  border-color: var(--acc-cocoa);
+}
+.gh-listPausedNote {
+  margin-top: 10px;
+}
+.gh-listPausedNote a {
+  color: var(--brand-raspberry);
+  font-weight: 700;
+  text-underline-offset: 3px;
+}
+.gh-listCopyStatus:not(:empty) {
+  margin-top: 8px !important;
+  color: var(--acc-sage) !important;
+  font-weight: 700;
+}
+.gh-listCopyStatus.is-error {
+  color: var(--brand-raspberry) !important;
 }
 
 .gh-listClearBtn {

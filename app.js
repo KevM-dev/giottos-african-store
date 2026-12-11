@@ -12,7 +12,10 @@
       display: "0" + national.slice(0, 4) + " " + national.slice(4), // 07423 233050
       // Split the same way, and for the same reason: a scraper reading the
       // served HTML finds no address to harvest.
-      email: ["giottos", ".grafix"].join("") + "@" + ["gmail", "com"].join("."),
+      email:
+        ["in", "fo"].join("") +
+        "@" +
+        ["giottos", "africanstore", ".com"].join(""),
     };
   })();
 
@@ -24,13 +27,20 @@
   const LIST_SENDING_ENABLED = false;
 
   // ---------- Stores ----------
-  // Two shops now, so anything the customer sends has to say which one, or the
+  // Three shops now, so anything the customer sends has to say which one, or the
   // owner is left guessing which counter to put an order behind.
   const STORES = [
     {
       id: "norwich",
-      label: "Norwich",
+      label: "Norwich, Aylsham Road",
       where: "355B Aylsham Road, Norwich NR3 2RX",
+    },
+    {
+      // Kept apart from "norwich" (Aylsham Road), whose id is already saved
+      // in returning customers' browsers.
+      id: "norwich-ber",
+      label: "Norwich, Ber Street",
+      where: "66-70 Ber Street, Norwich NR1 3EW",
     },
     {
       id: "yarmouth",
@@ -670,7 +680,7 @@
         <p class="gh-listIntro">${
           LIST_SENDING_ENABLED
             ? "Nothing is paid for on this website. Send us the list, we'll confirm what's in and put it by, then you can pay by bank transfer or in the shop."
-            : "Nothing is paid for on this website. Your list is saved on this device, so you can keep adding to it and it will still be here later."
+            : "Nothing is paid for on this website. Email us your list and we'll confirm what's in and put it by. It's saved on this device, so you can keep adding to it."
         }</p>
         <div class="gh-listBody" id="listBody"></div>
         <footer class="gh-listFoot" id="listFoot"></footer>
@@ -696,8 +706,12 @@
     });
 
     $("#listFoot").addEventListener("click", (e) => {
+      if (e.target.closest("#listEmail")) return emailList();
+      const copy = e.target.closest("[data-copy]");
+      if (copy) return copyForEmail(copy.dataset.copy);
       if (!e.target.closest("#listClear")) return;
       list.clear();
+      emailHelpShown = false;
       renderList();
       syncCardButtons();
     });
@@ -782,6 +796,7 @@
 
     const entries = listEntries();
     if (!entries.length) {
+      emailHelpShown = false;
       body.innerHTML = `<p class="gh-listEmpty">Your list is empty. Have a look round the shop and add anything you'd like us to put by.</p>`;
       foot.innerHTML = "";
       return;
@@ -833,24 +848,32 @@
           ? `<p class="gh-listNote">${asking} item${asking === 1 ? " is" : "s are"} priced in store, so not counted above.</p>`
           : ""
       }
-      ${LIST_SENDING_ENABLED ? storePickerMarkup("list") : ""}
-      ${
-        !LIST_SENDING_ENABLED || storeChoice.get()
-          ? ""
-          : `<p class="gh-listNote gh-listPickNote" id="listPickNote">Pick Norwich or Great Yarmouth above, then you can send your list.</p>`
-      }
+      ${storePickerMarkup("list")}
+      <p class="gh-listNote gh-listPickNote" id="listPickNote"${storeChoice.get() ? " hidden" : ""}>Pick a shop above, then you can send your list.</p>
       ${
         LIST_SENDING_ENABLED
           ? `<a class="gh-listSend" id="listSend" target="_blank" rel="noopener">
         <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.47 14.38c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.16-.17.2-.35.22-.64.08-.3-.15-1.26-.47-2.39-1.48-.88-.79-1.48-1.76-1.65-2.06-.17-.3-.02-.46.13-.6.13-.14.3-.35.45-.52.15-.18.2-.3.3-.5.1-.2.05-.37-.02-.52-.08-.15-.67-1.61-.92-2.21-.24-.58-.49-.5-.67-.51l-.57-.01c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48 0 1.46 1.07 2.88 1.21 3.07.15.2 2.1 3.2 5.08 4.49.71.3 1.26.49 1.69.62.71.23 1.36.2 1.87.12.57-.09 1.76-.72 2.01-1.41.25-.7.25-1.29.17-1.41-.07-.12-.27-.2-.57-.35M12.05 21.78h-.01a9.87 9.87 0 0 1-5.03-1.38l-.36-.21-3.74.98 1-3.65-.24-.37a9.86 9.86 0 0 1-1.51-5.26c0-5.45 4.44-9.88 9.89-9.88 2.64 0 5.12 1.03 6.99 2.9a9.83 9.83 0 0 1 2.89 6.99c0 5.45-4.43 9.88-9.88 9.88m8.41-18.3A11.81 11.81 0 0 0 12.05.18C5.5.18.16 5.51.16 12.07c0 2.1.55 4.14 1.59 5.95L.06 24l6.3-1.65a11.88 11.88 0 0 0 5.69 1.45h.01c6.55 0 11.89-5.34 11.89-11.89 0-3.18-1.24-6.17-3.49-8.42"/></svg>
         Send list on WhatsApp
       </a>`
-          : `<div class="gh-listPaused">
-               <p class="gh-listPausedTitle">Sending lists on WhatsApp is paused just now.</p>
-               <p>It will be back on shortly. Your list stays saved on this device in the meantime, so nothing you have added is lost.</p>
-               <p>To order today, give us a ring and read your list down the phone, or bring it in with you. Tell us which shop you want and we'll put it by.</p>
-               <a class="gh-listCall" href="${CONTACT.tel}"><span aria-hidden="true">☎</span> Call the shop</a>
-             </div>`
+          : ""
+      }
+      <button type="button" class="gh-listEmail${LIST_SENDING_ENABLED ? " is-secondary" : ""}" id="listEmail">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg>
+        Email your list
+      </button>
+      <div class="gh-listEmailHelp" id="listEmailHelp"${emailHelpShown ? "" : " hidden"}>
+        <p>Email app didn't open? Copy your list and our address, then paste them into any email.</p>
+        <div class="gh-listEmailHelpBtns">
+          <button type="button" class="gh-listCopy" data-copy="list">Copy list</button>
+          <button type="button" class="gh-listCopy" data-copy="email">Copy email address</button>
+        </div>
+        <p class="gh-listCopyStatus" id="listCopyStatus" role="status" aria-live="polite"></p>
+      </div>
+      ${
+        LIST_SENDING_ENABLED
+          ? ""
+          : `<p class="gh-listNote gh-listPausedNote">Sending lists on WhatsApp is paused just now. Rather talk? <a href="${CONTACT.tel}">Call the shop</a> and read your list down the phone.</p>`
       }
       <button type="button" class="gh-listClearBtn" id="listClear">Clear list</button>`;
 
@@ -861,23 +884,111 @@
   // followed early: an <a> with no href is not a link. Built at runtime either
   // way, so the shop's number never sits in the page source.
   function refreshSendState() {
-    const send = $("#listSend");
-    if (!send) return;
     const shop = storeChoice.get();
     // The title is invisible on a phone, so the drawer carries a visible note
     // as well. It goes as soon as a shop is picked.
     const pickNote = $("#listPickNote");
     if (pickNote) pickNote.hidden = Boolean(shop);
+    const email = $("#listEmail");
+    if (email) {
+      email.classList.toggle("is-blocked", !shop);
+      email.setAttribute("aria-disabled", shop ? "false" : "true");
+      email.title = shop
+        ? `Email your list (${shop.label})`
+        : "Choose a shop first";
+    }
+    const send = $("#listSend");
+    if (!send) return;
     if (shop) {
       send.href = `${CONTACT.wa}?text=${encodeURIComponent(listMessage())}`;
       send.classList.remove("is-blocked");
       send.removeAttribute("aria-disabled");
-      send.title = `Send your list to the ${shop.label} shop`;
+      send.title = `Send your list (${shop.label})`;
     } else {
       send.removeAttribute("href");
       send.classList.add("is-blocked");
       send.setAttribute("aria-disabled", "true");
       send.title = "Choose a shop first";
+    }
+  }
+
+  // ---------- List: email ----------
+  // The address is only joined into a mailto: link at the moment of the tap,
+  // so the drawer markup itself never contains it. The customer sends from their own email
+  // app, so the whole conversation (order, reply, follow-ups) stays in one
+  // thread in the shop's inbox. The message is the same one WhatsApp sends,
+  // capped at MAX_MESSAGE_LINES, which also keeps the mailto: link under the
+  // ~2,000 characters some desktop mail apps accept.
+  // Once the copy help has been offered it stays open across re-renders
+  // (a quantity change rebuilds the drawer foot), until the list is cleared.
+  let emailHelpShown = false;
+
+  function emailList() {
+    const shop = storeChoice.get();
+    if (!shop) {
+      const picker = $("#listFoot .gh-storePick");
+      if (picker) {
+        picker.classList.add("is-missing");
+        picker.scrollIntoView({ behavior: "smooth", block: "center" });
+      }
+      return;
+    }
+    if (!listEntries().length) return;
+    const subject = `Shopping list for ${shop.label}`;
+    // RFC 6068 wants CRLF line breaks inside a mailto: body.
+    const body = listMessage().replace(/\n/g, "\r\n");
+    window.location.href =
+      `mailto:${CONTACT.email}?subject=${encodeURIComponent(subject)}` +
+      `&body=${encodeURIComponent(body)}`;
+    // There is no reliable way to tell whether a mail app opened, so the copy
+    // route is offered every time. Harmless if the email went fine.
+    emailHelpShown = true;
+    const help = $("#listEmailHelp");
+    if (help) help.hidden = false;
+  }
+
+  async function copyText(text) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch (e) {
+      // Older browsers, or a page not served over https.
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.setAttribute("readonly", "");
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      // 16px stops iOS Safari zooming in on the focused field.
+      ta.style.fontSize = "16px";
+      document.body.appendChild(ta);
+      ta.select();
+      ta.setSelectionRange(0, ta.value.length);
+      let ok = false;
+      try {
+        ok = document.execCommand("copy");
+      } catch (err) {
+        ok = false;
+      }
+      ta.remove();
+      return ok;
+    }
+  }
+
+  async function copyForEmail(what) {
+    const status = $("#listCopyStatus");
+    const isEmail = what === "email";
+    const ok = await copyText(isEmail ? CONTACT.email : listMessage());
+    if (!status) return;
+    status.classList.toggle("is-error", !ok);
+    if (ok) {
+      status.textContent = isEmail
+        ? "Email address copied."
+        : "List copied. Paste it into your email.";
+    } else {
+      // Last resort: show it, since a customer who cannot copy still needs it.
+      status.textContent = isEmail
+        ? `Couldn't copy. Our address is ${CONTACT.email}`
+        : "Couldn't copy the list. Please try the Email button again.";
     }
   }
 
@@ -1101,7 +1212,7 @@
     try {
       const data = JSON.parse(tag.textContent);
       const tel = "+" + CONTACT.tel.replace(/\D/g, "");
-      // One number covers both shops, so every location in the graph gets it.
+      // One number covers every shop, so every location in the graph gets it.
       const nodes = Array.isArray(data["@graph"]) ? data["@graph"] : [data];
       nodes.forEach((node) => {
         node.telephone = tel;
